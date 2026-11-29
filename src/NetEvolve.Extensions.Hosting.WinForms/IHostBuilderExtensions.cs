@@ -68,8 +68,8 @@ public static class IHostBuilderExtensions
                 : services.AddSingleton<ApplicationContext, TApplicationContext>(sp => contextFactory.Invoke(sp));
 
             _ = services
-            // Default WindowsForms services
-            .AddWindowsFormsLifetime(configure);
+                // Default WindowsForms services
+                .AddWindowsFormsLifetime(configure);
         });
     }
 
@@ -157,8 +157,8 @@ public static class IHostBuilderExtensions
             : builder.Services.AddSingleton<ApplicationContext, TApplicationContext>(contextFactory.Invoke);
 
         _ = services
-        // Default WindowsForms services
-        .AddWindowsFormsLifetime(configure);
+            // Default WindowsForms services
+            .AddWindowsFormsLifetime(configure);
 
         return builder;
     }
