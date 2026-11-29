@@ -94,9 +94,9 @@ internal sealed partial class WindowsFormsLifetime(
         4,
         LogLevel.Debug,
         """
-            Hosting environment: {EnvironmentName}
-            Content root path: {ContentRootPath}
-            """
+        Hosting environment: {EnvironmentName}
+        Content root path: {ContentRootPath}
+        """
     )]
     private static partial void LogStartedDetails(ILogger logger, string environmentName, string contentRootPath);
 
