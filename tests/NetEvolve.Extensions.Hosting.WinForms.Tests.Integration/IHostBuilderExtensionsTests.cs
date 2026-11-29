@@ -481,10 +481,11 @@ public partial class IHostBuilderExtensionsTests
             {
                 _ = await handleCreated.Task.ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            catch (OperationCanceledException ex) when (timeoutCts.IsCancellationRequested)
             {
                 throw new TimeoutException(
-                    $"The handle for form '{form.GetType().Name}' was not created within {timeoutSeconds} seconds."
+                    $"The handle for form '{form.GetType().Name}' was not created within {timeoutSeconds} seconds.",
+                    ex
                 );
             }
         }
