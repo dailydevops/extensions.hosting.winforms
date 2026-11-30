@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using global::TUnit.Core.Executors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 [TestExecutor<STAThreadExecutor>]
 public partial class IHostBuilderExtensionsTests
@@ -19,7 +20,11 @@ public partial class IHostBuilderExtensionsTests
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var host = Host.CreateDefaultBuilder().UseWindowsForms<TestForm>().Build();
+        // System.Diagnostics.EventLog 11.x ships no Windows implementation for net8.0/net9.0, so the default EventLog provider must not be used.
+        using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
+            .UseWindowsForms<TestForm>()
+            .Build();
 
         await host.StartAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -47,6 +52,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
             .UseWindowsForms<TestForm>(options =>
             {
                 options.EnableConsoleShutdown = true;
@@ -79,7 +85,10 @@ public partial class IHostBuilderExtensionsTests
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var host = Host.CreateDefaultBuilder().UseWindowsForms<TestApplicationContext>().Build();
+        using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
+            .UseWindowsForms<TestApplicationContext>()
+            .Build();
 
         await host.StartAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -107,6 +116,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
             .UseWindowsForms(sp => new TestApplicationContext(new TestForm()))
             .Build();
 
@@ -136,6 +146,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
             .UseWindowsForms<TestApplicationContext, TestForm>((sp, form) => new TestApplicationContext(form))
             .Build();
 
@@ -166,6 +177,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestForm>();
         using var host = builder.Build();
 
@@ -195,6 +207,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestForm>(options =>
         {
             options.EnableConsoleShutdown = true;
@@ -228,6 +241,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestApplicationContext>();
         using var host = builder.Build();
 
@@ -257,6 +271,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms(sp => new TestApplicationContext(new TestForm()));
         using var host = builder.Build();
 
@@ -286,6 +301,7 @@ public partial class IHostBuilderExtensionsTests
         cancellationToken.ThrowIfCancellationRequested();
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestApplicationContext, TestForm>((sp, form) => new TestApplicationContext(form));
         using var host = builder.Build();
 
@@ -317,6 +333,7 @@ public partial class IHostBuilderExtensionsTests
 
         using var font = new Font("Arial", 10f);
         using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
             .UseWindowsForms<TestForm>(options =>
             {
                 options.DefaultFont = font;
@@ -351,6 +368,7 @@ public partial class IHostBuilderExtensionsTests
         var preloadInvoked = false;
 
         using var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
             .UseWindowsForms<TestForm>(options =>
             {
                 options.PreloadAction = (_, _) => preloadInvoked = true;
@@ -386,6 +404,7 @@ public partial class IHostBuilderExtensionsTests
 
         using var font = new Font("Arial", 10f);
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestForm>(options =>
         {
             options.DefaultFont = font;
@@ -415,6 +434,7 @@ public partial class IHostBuilderExtensionsTests
         var preloadInvoked = false;
 
         var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
         _ = builder.UseWindowsForms<TestForm>(options =>
         {
             options.PreloadAction = (_, _) => preloadInvoked = true;
