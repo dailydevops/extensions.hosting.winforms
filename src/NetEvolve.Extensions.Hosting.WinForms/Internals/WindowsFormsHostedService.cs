@@ -1,4 +1,4 @@
-namespace NetEvolve.Extensions.Hosting.WinForms.Internals;
+﻿namespace NetEvolve.Extensions.Hosting.WinForms.Internals;
 
 using System;
 using System.Threading;

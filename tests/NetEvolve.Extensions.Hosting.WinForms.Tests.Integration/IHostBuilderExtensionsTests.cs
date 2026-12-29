@@ -1,4 +1,4 @@
-namespace NetEvolve.Extensions.Hosting.WinForms.Tests.Integration;
+﻿namespace NetEvolve.Extensions.Hosting.WinForms.Tests.Integration;
 
 using System;
 using System.Drawing;
