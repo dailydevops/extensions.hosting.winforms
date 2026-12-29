@@ -139,6 +139,13 @@ internal sealed class WindowsFormsHostedService(
             return;
         }
 
+        // A stop requested during startup (e.g. by the PreloadAction) has no message loop to end yet.
+        if (applicationLifetime.ApplicationStopping.IsCancellationRequested)
+        {
+            _ = _uiThreadStarted.TrySetResult();
+            return;
+        }
+
         Application.ThreadExit += OnThreadExit;
         try
         {

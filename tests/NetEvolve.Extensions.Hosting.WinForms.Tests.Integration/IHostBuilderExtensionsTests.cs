@@ -397,6 +397,57 @@ public partial class IHostBuilderExtensionsTests
     }
 #endif
 
+    [Test]
+    public async Task UseWindowsForms_PreloadActionThrows_StartAsyncThrows(
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
+        _ = builder.UseWindowsForms<TestForm>(options =>
+        {
+            options.PreloadAction = (_, _) => throw new FormatException("preload failed");
+        });
+        using var host = builder.Build();
+
+        _ = await Assert
+            .That(async () => await host.StartAsync(cancellationToken).ConfigureAwait(false))
+            .Throws<FormatException>();
+    }
+
+    [Test]
+    public async Task UseWindowsForms_StopDuringPreloadAction_MessageLoopNotStarted(
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
+        _ = builder.UseWindowsForms<TestForm>(options =>
+        {
+            options.PreloadAction = (services, _) =>
+                services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+        });
+        using var host = builder.Build();
+
+        try
+        {
+            await host.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Depending on timing, the host reports the requested stop as a canceled start.
+        }
+
+        var mainForm = host.Services.GetRequiredService<ApplicationContext>().MainForm!;
+        await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+
+        _ = await Assert.That(mainForm.IsHandleCreated).IsFalse();
+    }
+
     /// <summary>
     /// Waits until <paramref name="form"/>'s window handle has been created by the WinForms UI thread.
     /// Polling <see cref="Control.IsHandleCreated"/> directly from another thread is racy: the property
