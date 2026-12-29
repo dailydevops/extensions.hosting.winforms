@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using NetEvolve.Extensions.Hosting.WinForms.Internals;
-using static System.Formats.Asn1.AsnWriter;
 
 public partial class FormularProviderTests
 {
@@ -20,7 +19,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
 #pragma warning disable CA1849, S6966, VSTHRD103 // Call async methods when in an async method
@@ -41,7 +40,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = Assert.Throws<InvalidOperationException>(() => formularProvider.GetFormular<TestFormNotRegistered>());
@@ -58,7 +57,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
         using var resultForm = await formularProvider
@@ -79,7 +78,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -97,7 +96,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
 #pragma warning disable CA1849, S6966, VSTHRD103 // Call async methods when in an async method
@@ -118,7 +117,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = Assert.Throws<InvalidOperationException>(() => formularProvider.GetScopedForm<TestFormNotRegistered>());
@@ -135,7 +134,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
         using var resultForm = await formularProvider
@@ -156,7 +155,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -174,7 +173,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
         using var scope = serviceProvider.CreateScope();
 
         // Act
@@ -196,7 +195,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
         using var scope = serviceProvider.CreateScope();
 
         // Act / Assert
@@ -218,7 +217,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
         using var scope = serviceProvider.CreateScope();
 
         // Act
@@ -240,7 +239,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
         using var scope = serviceProvider.CreateScope();
 
         // Act / Assert
@@ -261,7 +260,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
 #pragma warning disable CA1849, S6966, VSTHRD103 // Call async methods when in an async method
@@ -282,7 +281,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = Assert.Throws<InvalidOperationException>(() => formularProvider.GetMainFormular());
@@ -301,7 +300,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act
         using var resultForm = await formularProvider
@@ -322,7 +321,7 @@ public partial class FormularProviderTests
         {
             Context = SynchronizationContext.Current!,
         };
-        using var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
+        var formularProvider = new FormularProvider(serviceProvider, synchronizationContext);
 
         // Act / Assert
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
