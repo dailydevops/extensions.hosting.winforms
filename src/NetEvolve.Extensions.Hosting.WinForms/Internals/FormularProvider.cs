@@ -2,6 +2,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -10,45 +11,15 @@ using Microsoft.Extensions.DependencyInjection;
 /// <inheritdoc cref="IFormularProvider" />
 internal sealed class FormularProvider(
     IServiceProvider serviceProvider,
-    IWindowsFormsSynchronizationContextProvider synchronizationContext
-) : IFormularProvider, IDisposable
+    WindowsFormsSynchronizationContextProvider synchronizationContext
+) : IFormularProvider
 {
-    private readonly SemaphoreSlim _semaphore = new SemaphoreSlim(1, 1);
-    private bool _disposedValue;
-
-    private void Dispose(bool disposing)
-    {
-        if (!_disposedValue)
-        {
-            if (disposing)
-            {
-                _semaphore.Dispose();
-            }
-            _disposedValue = true;
-        }
-    }
-
-    public void Dispose()
-    {
-        // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
+    private readonly ConditionalWeakTable<Form, IServiceScope> _scopes =
+        new ConditionalWeakTable<Form, IServiceScope>();
 
     /// <inheritdoc />
     public T GetFormular<T>()
-        where T : Form
-    {
-        _semaphore.Wait();
-        try
-        {
-            return serviceProvider.GetRequiredService<T>();
-        }
-        finally
-        {
-            _ = _semaphore.Release();
-        }
-    }
+        where T : Form => OnUiThread(serviceProvider.GetRequiredService<T>);
 
     /// <inheritdoc />
     public async ValueTask<T> GetFormularAsync<T>(CancellationToken cancellationToken = default)
@@ -56,17 +27,9 @@ internal sealed class FormularProvider(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return await synchronizationContext
-                .InvokeAsync(serviceProvider.GetRequiredService<T>, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            _ = _semaphore.Release();
-        }
+        return await synchronizationContext
+            .InvokeAsync(serviceProvider.GetRequiredService<T>, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -99,22 +62,7 @@ internal sealed class FormularProvider(
 
     /// <inheritdoc />
     public T GetScopedForm<T>()
-        where T : Form
-    {
-        var factory = serviceProvider.GetService<IServiceScopeFactory>();
-        var scope = factory!.CreateScope();
-        try
-        {
-            var form = scope.ServiceProvider.GetRequiredService<T>();
-            form.Disposed += (_, _) => scope.Dispose();
-            return form;
-        }
-        catch
-        {
-            scope.Dispose();
-            throw;
-        }
-    }
+        where T : Form => OnUiThread(CreateScopedForm<T>);
 
     /// <inheritdoc />
     public T GetScopedForm<T>([NotNull] IServiceScope scope)
@@ -122,8 +70,7 @@ internal sealed class FormularProvider(
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        var form = scope.ServiceProvider.GetRequiredService<T>();
-        return form;
+        return OnUiThread(scope.ServiceProvider.GetRequiredService<T>);
     }
 
     /// <inheritdoc />
@@ -132,18 +79,7 @@ internal sealed class FormularProvider(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var form = await synchronizationContext
-                .InvokeAsync(GetScopedForm<T>, cancellationToken)
-                .ConfigureAwait(false);
-            return form;
-        }
-        finally
-        {
-            _ = _semaphore.Release();
-        }
+        return await synchronizationContext.InvokeAsync(CreateScopedForm<T>, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -154,17 +90,53 @@ internal sealed class FormularProvider(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return await synchronizationContext
+            .InvokeAsync(scope.ServiceProvider.GetRequiredService<T>, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // Before the UI thread has started there is nothing to marshal to.
+    private T OnUiThread<T>(Func<T> factory) =>
+        synchronizationContext.Context is null ? factory() : synchronizationContext.Invoke(factory)!;
+
+    private T CreateScopedForm<T>()
+        where T : Form
+    {
+        var scope = serviceProvider.CreateAsyncScope();
         try
         {
-            var form = await synchronizationContext
-                .InvokeAsync(GetScopedForm<T>, scope, cancellationToken)
-                .ConfigureAwait(false);
+            var form = scope.ServiceProvider.GetRequiredService<T>();
+
+            // A singleton form is returned again and again, only its first scope is bound to it.
+            if (_scopes.TryAdd(form, scope))
+            {
+                form.Disposed += (_, _) => DisposeScope(scope);
+            }
+            else
+            {
+                DisposeScope(scope);
+            }
+
             return form;
         }
-        finally
+        catch
         {
-            _ = _semaphore.Release();
+            DisposeScope(scope);
+            throw;
+        }
+    }
+
+    private static void DisposeScope(AsyncServiceScope scope)
+    {
+        var disposal = scope.DisposeAsync();
+        if (disposal.IsCompleted)
+        {
+            // Surfaces exceptions of synchronous disposal to the caller.
+            disposal.GetAwaiter().GetResult();
+        }
+        else
+        {
+            _ = disposal.AsTask();
         }
     }
 }

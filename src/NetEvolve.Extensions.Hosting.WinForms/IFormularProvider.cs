@@ -16,6 +16,10 @@ public interface IFormularProvider
     /// </summary>
     /// <typeparam name="T">The specified forms.</typeparam>
     /// <returns>The requested form.</returns>
+    /// <remarks>
+    /// The form is created on the UI thread. It is resolved from the root container, which keeps every transient form
+    /// alive until the host is disposed. Use <see cref="GetScopedForm{T}()"/> for transient forms, such as dialogs.
+    /// </remarks>
     T GetFormular<T>()
         where T : Form;
 
@@ -25,6 +29,10 @@ public interface IFormularProvider
     /// <typeparam name="T">The specified forms.</typeparam>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The requested form.</returns>
+    /// <remarks>
+    /// The form is created on the UI thread. It is resolved from the root container, which keeps every transient form
+    /// alive until the host is disposed. Use <see cref="GetScopedForm{T}()"/> for transient forms, such as dialogs.
+    /// </remarks>
     ValueTask<T> GetFormularAsync<T>(CancellationToken cancellationToken = default)
         where T : Form;
 
