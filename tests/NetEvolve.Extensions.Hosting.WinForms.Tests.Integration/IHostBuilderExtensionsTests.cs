@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+[NotInParallel]
 [TestExecutor<STAThreadExecutor>]
 public partial class IHostBuilderExtensionsTests
 {
@@ -31,12 +32,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -65,12 +61,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -95,12 +86,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -125,12 +111,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -155,12 +136,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -186,12 +162,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -220,12 +191,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -250,12 +216,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -280,12 +241,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -310,12 +266,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -345,12 +296,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -380,12 +326,7 @@ public partial class IHostBuilderExtensionsTests
         var provider = host.Services.GetService<IFormularProvider>()!;
         var mainForm = await provider.GetMainFormularAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        do
-        {
-            // This test runs too fast for the handle to be created.
-            // Therefore, we have to slow down a little.
-            await Task.Delay(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        } while (!mainForm.IsHandleCreated);
+        await WaitForHandleCreatedAsync(mainForm, cancellationToken).ConfigureAwait(false);
 
         _ = await Assert.That(mainForm).IsNotNull();
         _ = await Assert.That(mainForm).IsTypeOf<TestForm>();
@@ -455,6 +396,57 @@ public partial class IHostBuilderExtensionsTests
         await host.StopAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 #endif
+
+    [Test]
+    public async Task UseWindowsForms_PreloadActionThrows_StartAsyncThrows(
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
+        _ = builder.UseWindowsForms<TestForm>(options =>
+        {
+            options.PreloadAction = (_, _) => throw new FormatException("preload failed");
+        });
+        using var host = builder.Build();
+
+        _ = await Assert
+            .That(async () => await host.StartAsync(cancellationToken).ConfigureAwait(false))
+            .Throws<FormatException>();
+    }
+
+    [Test]
+    public async Task UseWindowsForms_StopDuringPreloadAction_MessageLoopNotStarted(
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
+        _ = builder.UseWindowsForms<TestForm>(options =>
+        {
+            options.PreloadAction = (services, _) =>
+                services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+        });
+        using var host = builder.Build();
+
+        try
+        {
+            await host.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Depending on timing, the host reports the requested stop as a canceled start.
+        }
+
+        var mainForm = host.Services.GetRequiredService<ApplicationContext>().MainForm!;
+        await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+
+        _ = await Assert.That(mainForm.IsHandleCreated).IsFalse();
+    }
 
     /// <summary>
     /// Waits until <paramref name="form"/>'s window handle has been created by the WinForms UI thread.
