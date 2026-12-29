@@ -38,7 +38,7 @@ internal sealed class WindowsFormsHostedService(
             this
         );
 
-        var uiThread = new Thread(StartUIThread);
+        var uiThread = new Thread(RunUIThread);
         uiThread.SetApartmentState(ApartmentState.STA);
         uiThread.Name = "Hosting UI Thread";
         uiThread.Start();
@@ -95,6 +95,18 @@ internal sealed class WindowsFormsHostedService(
         else if (synchronizationContextProvider.Context is not null)
         {
             synchronizationContextProvider.Invoke(() => applicationContext?.ExitThread());
+        }
+    }
+
+    private void RunUIThread()
+    {
+        try
+        {
+            StartUIThread();
+        }
+        finally
+        {
+            synchronizationContextProvider.Close();
         }
     }
 

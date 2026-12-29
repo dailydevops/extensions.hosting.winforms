@@ -8,6 +8,11 @@ using System.Threading.Tasks;
 /// <summary>
 /// Allows to invoke actions on the Windows Forms synchronization context.
 /// </summary>
+/// <remarks>
+/// The <c>InvokeAsync</c> methods run the delegate directly when called on the UI thread. Cancellation only takes effect
+/// before the delegate starts; a running delegate is awaited. After the UI thread has ended they fail with an
+/// <see cref="InvalidOperationException"/>.
+/// </remarks>
 public interface IWindowsFormsSynchronizationContextProvider
 {
     /// <summary>
