@@ -90,4 +90,18 @@ public sealed class SynchronizationContextRegressionTests
         );
         gate.Set();
     }
+
+    [Test]
+    public async Task InvokeAsync_DelegateThrows_PropagatesException(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var ui = new UiThread();
+
+        _ = await Assert.ThrowsAsync<FormatException>(async () =>
+            await ui
+                .Provider.InvokeAsync<int>(() => throw new FormatException("boom"), cancellationToken)
+                .ConfigureAwait(false)
+        );
+    }
 }
