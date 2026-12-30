@@ -27,7 +27,7 @@ permissions:
 jobs:
   all:
     name: Build & Tests
-    uses: dailydevops/pipelines/.github/workflows/build-dotnet-single.yml@15516671409d4880e592ab5eb40639a65def1539 # 2.11.3
+    uses: dailydevops/pipelines/.github/workflows/build-dotnet-single.yml@b973e6b4ebb8ceb06c5e23caa476d58970fffe3c # 2.11.5
     with:
       dotnetLogging: ${{ inputs.dotnet-logging }}
       dotnetVersion: ${{ vars.NE_DOTNET_TARGETFRAMEWORKS }}
