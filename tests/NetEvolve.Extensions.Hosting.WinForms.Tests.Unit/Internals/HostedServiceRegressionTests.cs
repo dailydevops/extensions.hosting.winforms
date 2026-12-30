@@ -110,6 +110,8 @@ public sealed class HostedServiceRegressionTests
         var form = WaitForMainForm<VetoForm>(host, cancellationToken);
 
         host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+        // The close request of the host is posted, so the calls below could otherwise run before it.
+        _ = await Assert.That(form.CloseRequested.Wait(UiThread.Limit, cancellationToken)).IsTrue();
         var disposed = (bool)form.Invoke(() => form.IsDisposed);
         form.Invoke(() =>
         {
@@ -241,11 +243,15 @@ public sealed class HostedServiceRegressionTests
             {
                 CloseRequests++;
                 e.Cancel = !_allowClose;
+                CloseRequested.Set();
             };
 
         public void AllowClose() => _allowClose = true;
 
         public int CloseRequests { get; private set; }
+
+        // Not disposed, the form may still be closed while the test ends.
+        public ManualResetEventSlim CloseRequested { get; } = new ManualResetEventSlim();
     }
 #pragma warning restore CA1812
 }
