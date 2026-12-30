@@ -14,23 +14,22 @@ internal sealed class FormularProvider(
     WindowsFormsSynchronizationContextProvider synchronizationContext
 ) : IFormularProvider
 {
-    private readonly ConditionalWeakTable<Form, IServiceScope> _scopes =
-        new ConditionalWeakTable<Form, IServiceScope>();
+    // Only the keys matter: the forms which already have a scope bound to them.
+    private readonly ConditionalWeakTable<Form, object?> _scopedForms = new ConditionalWeakTable<Form, object?>();
 
     /// <inheritdoc />
     public T GetFormular<T>()
-        where T : Form => OnUiThread(serviceProvider.GetRequiredService<T>);
+        where T : Form => OnUiThread(static services => services.GetRequiredService<T>(), serviceProvider);
 
     /// <inheritdoc />
-    public async ValueTask<T> GetFormularAsync<T>(CancellationToken cancellationToken = default)
-        where T : Form
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return await synchronizationContext
-            .InvokeAsync(serviceProvider.GetRequiredService<T>, cancellationToken)
-            .ConfigureAwait(false);
-    }
+    public ValueTask<T> GetFormularAsync<T>(CancellationToken cancellationToken = default)
+        where T : Form =>
+        // The provider checks the token and reports cancellation through the returned task.
+        synchronizationContext.InvokeAsync(
+            static services => services.GetRequiredService<T>(),
+            serviceProvider,
+            cancellationToken
+        );
 
     /// <inheritdoc />
     public Form GetMainFormular()
@@ -62,7 +61,7 @@ internal sealed class FormularProvider(
 
     /// <inheritdoc />
     public T GetScopedForm<T>()
-        where T : Form => OnUiThread(CreateScopedForm<T>);
+        where T : Form => OnUiThread(static provider => provider.CreateScopedForm<T>(), this);
 
     /// <inheritdoc />
     public T GetScopedForm<T>([NotNull] IServiceScope scope)
@@ -70,34 +69,33 @@ internal sealed class FormularProvider(
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        return OnUiThread(scope.ServiceProvider.GetRequiredService<T>);
+        return OnUiThread(static services => services.GetRequiredService<T>(), scope.ServiceProvider);
     }
 
     /// <inheritdoc />
-    public async ValueTask<T> GetScopedFormAsync<T>(CancellationToken cancellationToken = default)
-        where T : Form
-    {
-        cancellationToken.ThrowIfCancellationRequested();
+    public ValueTask<T> GetScopedFormAsync<T>(CancellationToken cancellationToken = default)
+        where T : Form =>
+        synchronizationContext.InvokeAsync(static provider => provider.CreateScopedForm<T>(), this, cancellationToken);
 
-        return await synchronizationContext.InvokeAsync(CreateScopedForm<T>, cancellationToken).ConfigureAwait(false);
-    }
-
+#pragma warning disable NE0009 // Checked by InvokeAsync, so cancellation is reported through the returned task.
     /// <inheritdoc />
-    public async ValueTask<T> GetScopedFormAsync<T>(IServiceScope scope, CancellationToken cancellationToken = default)
+    public ValueTask<T> GetScopedFormAsync<T>(IServiceScope scope, CancellationToken cancellationToken = default)
         where T : Form
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return await synchronizationContext
-            .InvokeAsync(scope.ServiceProvider.GetRequiredService<T>, cancellationToken)
-            .ConfigureAwait(false);
+        return synchronizationContext.InvokeAsync(
+            static services => services.GetRequiredService<T>(),
+            scope.ServiceProvider,
+            cancellationToken
+        );
     }
 
+#pragma warning restore NE0009
+
     // Before the UI thread has started there is nothing to marshal to.
-    private T OnUiThread<T>(Func<T> factory) =>
-        synchronizationContext.Context is null ? factory() : synchronizationContext.Invoke(factory)!;
+    private T OnUiThread<TState, T>(Func<TState, T> factory, TState state) =>
+        synchronizationContext.Context is null ? factory(state) : synchronizationContext.Invoke(factory, state)!;
 
     private T CreateScopedForm<T>()
         where T : Form
@@ -108,9 +106,9 @@ internal sealed class FormularProvider(
             var form = scope.ServiceProvider.GetRequiredService<T>();
 
             // A singleton form is returned again and again, only its first scope is bound to it.
-            if (_scopes.TryAdd(form, scope))
+            if (_scopedForms.TryAdd(form, null))
             {
-                form.Disposed += (_, _) => DisposeScope(scope);
+                DisposeWithForm(form, scope);
             }
             else
             {
@@ -125,6 +123,10 @@ internal sealed class FormularProvider(
             throw;
         }
     }
+
+    // Separate method, so the closure is only allocated when a scope is bound.
+    private static void DisposeWithForm(Form form, AsyncServiceScope scope) =>
+        form.Disposed += (_, _) => DisposeScope(scope);
 
     private static void DisposeScope(AsyncServiceScope scope)
     {
