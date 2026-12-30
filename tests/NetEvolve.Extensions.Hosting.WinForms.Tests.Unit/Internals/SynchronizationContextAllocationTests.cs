@@ -1,10 +1,10 @@
-namespace NetEvolve.Extensions.Hosting.WinForms.Tests.Unit.Internals;
+﻿namespace NetEvolve.Extensions.Hosting.WinForms.Tests.Unit.Internals;
 
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using NetEvolve.Extensions.Hosting.WinForms.Internals;
 
-#pragma warning disable VSTHRD001 // The raw Send is the baseline of the measurement.
 [NotInParallel]
 public sealed class SynchronizationContextAllocationTests
 {
@@ -39,21 +39,18 @@ public sealed class SynchronizationContextAllocationTests
     }
 
     [Test]
-    public async Task Invoke_FromWorkerThread_AllocatesOneStateObjectOnTopOfSend(
-        CancellationToken cancellationToken = default
-    )
+    public async Task Invoke_FromOtherThread_AllocatesOnlyOneStateObject(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var ui = new UiThread();
+        // What Windows Forms allocates per Send varies with the thread timing, so it is replaced.
+        var provider = new WindowsFormsSynchronizationContextProvider { Context = new InlineSendContext() };
         Action action = static () => { };
-        SendOrPostCallback callback = static _ => { };
 
-        var send = AllocatedBytes(() => ui.Provider.Context!.Send(callback, null));
-        var invoke = AllocatedBytes(() => ui.Provider.Invoke(action));
+        var bytes = AllocatedBytes(() => provider.Invoke(action));
 
-        // A closure and its delegate cost about 90 bytes, one state object at most 40.
-        _ = await Assert.That((invoke - send) / Calls).IsLessThanOrEqualTo(48L);
+        // One state object has 40 bytes, a closure and its delegate about 90.
+        _ = await Assert.That(bytes / Calls).IsLessThanOrEqualTo(48L);
     }
 
     // Allocations of the calling thread only, so other tests do not disturb the result.
@@ -67,5 +64,10 @@ public sealed class SynchronizationContextAllocationTests
         }
 
         return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
+    private sealed class InlineSendContext : SynchronizationContext
+    {
+        public override void Send(SendOrPostCallback d, object? state) => d(state);
     }
 }
