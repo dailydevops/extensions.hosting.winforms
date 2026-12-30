@@ -83,7 +83,7 @@ internal sealed partial class WindowsFormsHostedService(
                 if (_isMessageLoopRunning)
                 {
 #pragma warning disable VSTHRD001 // Posting to the raw message loop is the point.
-                    synchronizationContextProvider.Context?.Post(_ => _applicationContext?.ExitThread(), null);
+                    synchronizationContextProvider.Context!.Post(_ => _applicationContext!.ExitThread(), null);
 #pragma warning restore VSTHRD001
                 }
             }
@@ -111,7 +111,8 @@ internal sealed partial class WindowsFormsHostedService(
             return;
         }
 
-        var applicationContext = serviceProvider.GetService<ApplicationContext>();
+        // Both are set before the message loop is reported as running.
+        var applicationContext = _applicationContext!;
 
         // Never block the caller of StopApplication, the UI thread may be busy or even waiting for it.
         if (Thread.CurrentThread == _uiThread)
@@ -121,14 +122,14 @@ internal sealed partial class WindowsFormsHostedService(
         else
         {
 #pragma warning disable VSTHRD001 // Posting to the raw message loop is the point.
-            synchronizationContextProvider.Context?.Post(_ => CloseUI(applicationContext), null);
+            synchronizationContextProvider.Context!.Post(_ => CloseUI(applicationContext), null);
 #pragma warning restore VSTHRD001
         }
     }
 
-    private static void CloseUI(ApplicationContext? applicationContext)
+    private static void CloseUI(ApplicationContext applicationContext)
     {
-        var mainForm = applicationContext?.MainForm;
+        var mainForm = applicationContext.MainForm;
 
         if (mainForm is not null && mainForm.IsHandleCreated)
         {
@@ -137,7 +138,7 @@ internal sealed partial class WindowsFormsHostedService(
         }
         else
         {
-            applicationContext?.ExitThread();
+            applicationContext.ExitThread();
         }
     }
 

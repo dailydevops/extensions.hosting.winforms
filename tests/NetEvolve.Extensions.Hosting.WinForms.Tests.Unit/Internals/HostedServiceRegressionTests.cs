@@ -1,12 +1,14 @@
 ﻿namespace NetEvolve.Extensions.Hosting.WinForms.Tests.Unit.Internals;
 
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NetEvolve.Extensions.Hosting.WinForms.Internals;
 
 // The blocking waits are what is under test.
 #pragma warning disable CA1849, S6966, VSTHRD001, VSTHRD103
@@ -156,6 +158,53 @@ public sealed class HostedServiceRegressionTests
         release.Set();
 
         _ = await Assert.That(uiThread!.Join(UiThread.Limit)).IsTrue();
+    }
+
+    [Test]
+    public async Task StopAsync_FromUiThread_DoesNotWaitForItself(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var host = Build<PlainForm>();
+        await host.StartAsync(cancellationToken).ConfigureAwait(false);
+        var form = WaitForMainForm<PlainForm>(host, cancellationToken);
+
+        var stop = (Task)form.Invoke(() => host.StopAsync(cancellationToken));
+#pragma warning disable VSTHRD003
+        await stop.WaitAsync(UiThread.Limit, cancellationToken).ConfigureAwait(false);
+#pragma warning restore VSTHRD003
+
+        _ = await Assert.That(form.IsDisposed).IsTrue();
+    }
+
+    [Test]
+    public async Task StopAsync_ContextWithoutMainForm_EndsUiThread(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        Thread? uiThread = null;
+        var builder = Host.CreateApplicationBuilder();
+        _ = builder.Logging.ClearProviders();
+        _ = builder.UseWindowsForms<ApplicationContext>(configure: options =>
+            options.PreloadAction = (_, _) => uiThread = Thread.CurrentThread
+        );
+        using var host = builder.Build();
+        await host.StartAsync(cancellationToken).ConfigureAwait(false);
+
+        await host.StopAsync(cancellationToken).ConfigureAwait(false);
+
+        _ = await Assert.That(uiThread!.Join(UiThread.Limit)).IsTrue();
+    }
+
+    [Test]
+    public async Task StopAsync_NeverStarted_Completes(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var host = Build<PlainForm>();
+        var service = host.Services.GetServices<IHostedService>().OfType<WindowsFormsHostedService>().Single();
+
+        _ = await Assert.That(service.StopAsync(cancellationToken).IsCompletedSuccessfully).IsTrue();
     }
 
     private static IHost Build<T>(Action<WindowsFormsOptions>? configure = null)
