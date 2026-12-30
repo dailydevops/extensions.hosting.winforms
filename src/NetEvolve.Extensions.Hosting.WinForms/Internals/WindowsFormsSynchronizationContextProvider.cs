@@ -24,17 +24,13 @@ internal sealed class WindowsFormsSynchronizationContextProvider : IWindowsForms
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        if (Context is null)
-        {
-            throw new InvalidOperationException("The synchronization context is not set.");
-        }
-
-        Context.Send(
-            delegate
+        _ = Invoke(
+            static x =>
             {
-                action();
+                x();
+                return true;
             },
-            null
+            action
         );
     }
 
@@ -44,21 +40,7 @@ internal sealed class WindowsFormsSynchronizationContextProvider : IWindowsForms
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        if (Context is null)
-        {
-            throw new InvalidOperationException("The synchronization context is not set.");
-        }
-
-        TResult result = default!;
-        Context.Send(
-            delegate
-            {
-                result = action();
-            },
-            null
-        );
-
-        return result;
+        return Invoke(static x => x(), action);
     }
 
     /// <inheritdoc/>
@@ -72,16 +54,16 @@ internal sealed class WindowsFormsSynchronizationContextProvider : IWindowsForms
             throw new InvalidOperationException("The synchronization context is not set.");
         }
 
-        TResult result = default!;
-        Context.Send(
-            delegate
-            {
-                result = action(input);
-            },
-            null
-        );
+        // Already on the UI thread, there is nothing to marshal.
+        if (SynchronizationContext.Current == Context)
+        {
+            return action(input);
+        }
 
-        return result;
+        var call = new SendCall<TInput, TResult>(action, input);
+        Context.Send(SendCall<TInput, TResult>.Run, call);
+
+        return call.Result;
     }
 
 #pragma warning disable NE0009 // Checked by InvokeCoreAsync, so cancellation is reported through the returned task.
