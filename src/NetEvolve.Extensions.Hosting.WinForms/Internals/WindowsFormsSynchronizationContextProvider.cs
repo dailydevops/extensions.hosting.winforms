@@ -84,48 +84,50 @@ internal sealed class WindowsFormsSynchronizationContextProvider : IWindowsForms
         return result;
     }
 
+#pragma warning disable NE0009 // Checked by InvokeCoreAsync, so cancellation is reported through the returned task.
     /// <inheritdoc/>
-    public async ValueTask InvokeAsync([NotNull] Action action, CancellationToken cancellationToken = default)
+    public ValueTask InvokeAsync([NotNull] Action action, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(action);
-        cancellationToken.ThrowIfCancellationRequested();
 
-        _ = await InvokeCoreAsync(
-                static x =>
-                {
-                    x();
-                    return true;
-                },
-                action,
-                cancellationToken
-            )
-            .ConfigureAwait(true);
+        return new ValueTask(
+            InvokeCoreAsync(
+                    static x =>
+                    {
+                        x();
+                        return true;
+                    },
+                    action,
+                    cancellationToken
+                )
+                .AsTask()
+        );
     }
 
     /// <inheritdoc/>
-    public async ValueTask<TResult> InvokeAsync<TResult>(
+    public ValueTask<TResult> InvokeAsync<TResult>(
         [NotNull] Func<TResult> action,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(action);
-        cancellationToken.ThrowIfCancellationRequested();
 
-        return await InvokeCoreAsync(static x => x(), action, cancellationToken).ConfigureAwait(true);
+        return InvokeCoreAsync(static x => x(), action, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async ValueTask<TResult> InvokeAsync<TResult, TInput>(
+    public ValueTask<TResult> InvokeAsync<TResult, TInput>(
         [NotNull] Func<TInput, TResult> action,
         TInput input,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(action);
-        cancellationToken.ThrowIfCancellationRequested();
 
-        return await InvokeCoreAsync(action, input, cancellationToken).ConfigureAwait(true);
+        return InvokeCoreAsync(action, input, cancellationToken);
     }
+
+#pragma warning restore NE0009
 
     // Called when the UI thread ends: nothing pumps the posted calls anymore.
     internal void Close() => _closed.Cancel();
@@ -149,48 +151,14 @@ internal sealed class WindowsFormsSynchronizationContextProvider : IWindowsForms
             return action(input);
         }
 
-        var tcs = new TaskCompletionSource<TResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var invocation = new Invocation<TInput, TResult>(action, input, cancellationToken);
 
-        // Either the delegate runs or the call is abandoned, never both. A running delegate is always awaited,
-        // otherwise its result (e.g. a new form) would be lost.
-        var claimed = 0;
-        bool TryClaim() => Interlocked.Exchange(ref claimed, 1) == 0;
+        // Static callbacks with state: no closure and no delegate per call.
+        using var cancellation = cancellationToken.UnsafeRegister(Invocation<TInput, TResult>.Cancel, invocation);
+        using var closing = _closed.Token.UnsafeRegister(Invocation<TInput, TResult>.Abort, invocation);
 
-        using var cancellation = cancellationToken.Register(() =>
-        {
-            if (TryClaim())
-            {
-                tcs.SetCanceled(cancellationToken);
-            }
-        });
-        using var closing = _closed.Token.Register(() =>
-        {
-            if (TryClaim())
-            {
-                tcs.SetException(new InvalidOperationException("The UI thread has ended."));
-            }
-        });
+        Context.Post(Invocation<TInput, TResult>.Run, invocation);
 
-        Context.Post(
-            delegate
-            {
-                if (!TryClaim())
-                {
-                    return;
-                }
-
-                try
-                {
-                    tcs.SetResult(action(input));
-                }
-                catch (Exception e)
-                {
-                    tcs.SetException(e);
-                }
-            },
-            null
-        );
-
-        return await tcs.Task.ConfigureAwait(true);
+        return await invocation.Task.ConfigureAwait(true);
     }
 }
