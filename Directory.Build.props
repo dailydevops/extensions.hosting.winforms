@@ -11,7 +11,5 @@
     <PackageReleaseNotes>$(PackageProjectUrl)/releases</PackageReleaseNotes>
     <PackageTags>hosting;winforms</PackageTags>
     <CopyrightYearStart>2024</CopyrightYearStart>
-
-    <DisableRecommendedPackage>Meziantou.Analyzer</DisableRecommendedPackage>
   </PropertyGroup>
 </Project>
